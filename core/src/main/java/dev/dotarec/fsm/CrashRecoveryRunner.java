@@ -393,7 +393,10 @@ public class CrashRecoveryRunner implements ApplicationRunner {
      * Parses a journaled marker payload — the shared {@link MarkerPayload} shape {@code MatchFsm}
      * serializes. Deserialized field-by-field (NOT {@code readValue}) on purpose: an absent {@code
      * gameClock} falls back to the journal event's own game clock rather than becoming null, and a
-     * missing {@code videoOffsetS} defaults to 0.0. Returns null on a blank or malformed payload.
+     * missing {@code videoOffsetS} defaults to 0.0. A field of the wrong type takes its default (0, or
+     * "" for text) rather than dropping the marker: Jackson 3's no-arg {@code asInt()}/{@code
+     * asString()} throw there, so the default-taking variants keep Jackson 2's leniency. Returns null
+     * on a blank or unparseable payload.
      */
     private MarkerPayload parseMarker(RecordingEventRow event) {
         String payload = event.payloadJson();
@@ -405,7 +408,7 @@ public class CrashRecoveryRunner implements ApplicationRunner {
             return new MarkerPayload(
                     text(node, "type"),
                     node.path("videoOffsetS").asDouble(0.0),
-                    node.hasNonNull("gameClock") ? node.get("gameClock").asInt() : event.gameClock(),
+                    node.hasNonNull("gameClock") ? node.get("gameClock").asInt(0) : event.gameClock(),
                     text(node, "label"),
                     text(node, "source"));
         } catch (Exception e) {
@@ -415,7 +418,7 @@ public class CrashRecoveryRunner implements ApplicationRunner {
     }
 
     private static String text(JsonNode node, String field) {
-        return node.hasNonNull(field) ? node.get(field).asString() : null;
+        return node.hasNonNull(field) ? node.get(field).asString("") : null;
     }
 
     private Long fileSizeOrNull(String path) {

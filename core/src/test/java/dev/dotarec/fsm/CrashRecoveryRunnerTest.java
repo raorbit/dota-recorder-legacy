@@ -155,6 +155,56 @@ class CrashRecoveryRunnerTest {
     }
 
     @Test
+    void markerWithWronglyTypedFieldsIsRecoveredWithDefaults() throws Exception {
+        // Jackson 2's asInt()/asText() turned a value of the wrong type into 0 / ""; the marker must
+        // still be recovered rather than skipped as malformed.
+        Path video = dir.resolve("typed.mp4");
+        Files.writeString(video, "recovered bytes");
+        journal.open(
+                new RecordingSessionRow(
+                        "session-typed",
+                        "surrogate-typed",
+                        "stopping",
+                        77L,
+                        "npc_dota_hero_puck",
+                        1_000L,
+                        1_000L,
+                        6_000L,
+                        "DOTA_GAMERULES_STATE_POST_GAME",
+                        0,
+                        0,
+                        0,
+                        video.toString(),
+                        null,
+                        900L,
+                        6_000L));
+        journal.appendEvent(
+                "session-typed",
+                new RecordingEvent(
+                        "marker",
+                        2_000L,
+                        120,
+                        """
+                        {"type":"kill","videoOffsetS":2.5,"gameClock":"soon","label":{"text":"Kill"},"source":["gsi"]}
+                        """,
+                        2_001L));
+
+        runner.run(null);
+
+        MatchSummary match = matches.findAll().get(0);
+        assertThat(markers.findByMatchId(match.id()))
+                .singleElement()
+                .satisfies(
+                        marker -> {
+                            assertThat(marker.type()).isEqualTo("kill");
+                            assertThat(marker.videoOffsetS()).isEqualTo(2.5);
+                            assertThat(marker.gameClock()).isZero();
+                            assertThat(marker.label()).isEmpty();
+                            assertThat(marker.source()).isEmpty();
+                        });
+    }
+
+    @Test
     void openPauseIsClosedToSessionUpdatedAtDuringRecovery() {
         journal.open(
                 new RecordingSessionRow(

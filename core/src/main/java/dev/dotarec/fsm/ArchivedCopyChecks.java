@@ -139,9 +139,11 @@ final class ArchivedCopyChecks {
     private void load() {
         try {
             JsonNode root = MAPPER.readTree(Files.readAllBytes(file));
-            if (root == null || root.path("version").asInt() != VERSION || !root.path("pairs").isArray()) {
+            if (root == null || root.path("version").asInt(0) != VERSION || !root.path("pairs").isArray()) {
                 return;
             }
+            // Lenient accessors with defaults: Jackson 3's no-arg asString()/asInt() throw on a value of
+            // the wrong type, which would drop every remembered pair over one bad entry.
             for (JsonNode entry : root.get("pairs")) {
                 JsonNode verdict = entry.get("verdict");
                 if (verdict == null || !verdict.isString()) {
@@ -149,8 +151,8 @@ final class ArchivedCopyChecks {
                 }
                 read.put(
                         new Pair(
-                                entry.path("copy").asString(), entry.path("copySize").asLong(-1),
-                                entry.path("copyModifiedMs").asLong(-1), entry.path("original").asString(),
+                                entry.path("copy").asString(""), entry.path("copySize").asLong(-1),
+                                entry.path("copyModifiedMs").asLong(-1), entry.path("original").asString(""),
                                 entry.path("originalSize").asLong(-1), entry.path("originalModifiedMs").asLong(-1)),
                         new Check(verdict.asString(), entry.path("atMs").asLong(Long.MAX_VALUE)));
             }
