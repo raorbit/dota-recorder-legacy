@@ -2,7 +2,7 @@ package dev.dotarec.enrich;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import dev.dotarec.bridge.EventPublisher;
 import dev.dotarec.config.AppPaths;
 import dev.dotarec.config.SettingsStore;

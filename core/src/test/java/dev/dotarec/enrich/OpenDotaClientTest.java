@@ -2,7 +2,6 @@ package dev.dotarec.enrich;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.dotarec.config.AppPaths;
 import dev.dotarec.config.SettingsStore;
 import java.io.IOException;
@@ -19,6 +18,7 @@ import javax.net.ssl.SSLSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Verifies the transport half of the enrichment seam: status -> {@link FetchResult} mapping and the

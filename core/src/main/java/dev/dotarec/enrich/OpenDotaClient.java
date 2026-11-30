@@ -1,7 +1,5 @@
 package dev.dotarec.enrich;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.dotarec.config.SettingsStore;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -14,6 +12,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Queries the official match record from OpenDota by {@code match_id} and classifies the response
@@ -97,7 +97,7 @@ public class OpenDotaClient implements MatchSource {
         OpenDotaMatch match;
         try {
             match = mapper.readValue(body, OpenDotaMatch.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             // A 200 we couldn't parse is more likely a transient OpenDota hiccup than a permanently
             // broken match -- don't burn a retry, just try again.
             log.debug("Failed to parse 200 body as OpenDotaMatch -- transient: {}", e.toString());

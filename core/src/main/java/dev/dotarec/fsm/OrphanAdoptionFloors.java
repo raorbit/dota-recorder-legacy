@@ -1,9 +1,5 @@
 package dev.dotarec.fsm;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -23,6 +19,12 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Per-folder adoption floors for {@link CrashRecoveryRunner}'s orphan scan: the time from which a
@@ -105,7 +107,9 @@ final class OrphanAdoptionFloors {
 
     /** Strict about trailing content, as Go's json.Unmarshal is, so both apps reject the same files. */
     private static final ObjectMapper MAPPER =
-            new ObjectMapper().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+            JsonMapper.builderWithJackson2Defaults()
+                    .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                    .build();
 
     /** Null when there's no data folder to keep floors in: then nothing is adopted. */
     private final Path file;
@@ -489,7 +493,13 @@ final class OrphanAdoptionFloors {
         } catch (NoSuchFileException e) {
             return new TreeMap<>();
         }
-        JsonNode root = MAPPER.readTree(content);
+        JsonNode root;
+        try {
+            root = MAPPER.readTree(content);
+        } catch (JacksonException e) {
+            // Jackson 3 throws unchecked; a malformed file is an IOException here, as it was before.
+            throw new IOException("not valid JSON: " + e.getOriginalMessage(), e);
+        }
         if (root == null || !root.isObject()) {
             throw new IOException("not a JSON object");
         }

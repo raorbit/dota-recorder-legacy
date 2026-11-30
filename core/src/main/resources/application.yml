@@ -4,11 +4,6 @@ server:
   # Windows Defender Firewall "Allow access?" prompt entirely.
   port: 3224
   address: 127.0.0.1
-  # Include the ResponseStatusException reason in the JSON error body so the settings UI can show
-  # the exact validation message inline (e.g. "retention cap must be > 0 GB"). Safe here because the
-  # bridge is loopback-only and app-internal — there is no untrusted client to leak details to.
-  error:
-    include-message: always
   tomcat:
     threads:
       # One loopback client (the renderer) plus the shell's status poll. Tomcat's defaults keep 10
@@ -21,6 +16,19 @@ server:
 spring:
   application:
     name: dota-recorder-core
+  web:
+    # Include the ResponseStatusException reason in the JSON error body so the settings UI can show
+    # the exact validation message inline (e.g. "retention cap must be > 0 GB"). Safe here because the
+    # bridge is loopback-only and app-internal — there is no untrusted client to leak details to.
+    # (Spring Boot 4 moved this from server.error.include-message, which it no longer binds.)
+    error:
+      include-message: always
+  # Spring Boot 4 runs on Jackson 3, whose defaults differ from Jackson 2's: it rejects a null for a
+  # primitive field (a GSI frame with one would be dropped whole instead of reading 0), sorts
+  # properties alphabetically and writes enums with toString(). Keep the Jackson 2 behaviour the
+  # bridge, the GSI ingest and the journal payloads were built against.
+  jackson:
+    use-jackson2-defaults: true
   # Launch-once, long-lived sidecar (one Dota session = one launch). Lazy init
   # roughly halves cold-start with no downside for this usage pattern.
   main:

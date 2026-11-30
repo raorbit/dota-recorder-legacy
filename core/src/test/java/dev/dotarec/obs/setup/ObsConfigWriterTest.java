@@ -7,8 +7,6 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.dotarec.config.AppPaths;
 import dev.dotarec.config.SettingsStore;
 import java.io.IOException;
@@ -21,6 +19,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.LoggerFactory;
 import org.springframework.test.util.ReflectionTestUtils;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 class ObsConfigWriterTest {
 
@@ -70,7 +70,7 @@ class ObsConfigWriterTest {
         assertThat(json.get("server_enabled").asBoolean()).isTrue();
         assertThat(json.get("auth_required").asBoolean()).isTrue();
         assertThat(json.get("server_port").asInt()).isEqualTo(4466);
-        assertThat(json.get("server_password").asText()).isEqualTo(settings.get().obsPassword);
+        assertThat(json.get("server_password").asString()).isEqualTo(settings.get().obsPassword);
     }
 
     @Test

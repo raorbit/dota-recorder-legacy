@@ -2,7 +2,6 @@ package dev.dotarec.fsm;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.dotarec.config.AppPaths;
 import dev.dotarec.config.SettingsStore;
 import dev.dotarec.data.ClipRepository;
@@ -25,6 +24,7 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.ObjectMapper;
 
 class CrashRecoveryRunnerTest {
 
@@ -1953,7 +1953,7 @@ class CrashRecoveryRunnerTest {
         assertThat(matches.findById(personalRow)).isEmpty();
         assertThat(personal).exists();
         assertThat(moved).exists();
-        com.fasterxml.jackson.databind.JsonNode marker = new ObjectMapper().readTree(releaseMarker().toFile());
+        tools.jackson.databind.JsonNode marker = new ObjectMapper().readTree(releaseMarker().toFile());
         assertThat(marker.get("version").intValue()).isEqualTo(1);
         assertThat(marker.get("rows").intValue()).isEqualTo(2);
         assertThat(marker.get("releasedAtMs").longValue()).isPositive();
@@ -2229,9 +2229,9 @@ class CrashRecoveryRunnerTest {
         newRunner().run(null);
 
         assertThat(matches.findById(cutting).orElseThrow().videoPath()).isEqualTo(file.toString());
-        com.fasterxml.jackson.databind.JsonNode marker = new ObjectMapper().readTree(releaseMarker().toFile());
+        tools.jackson.databind.JsonNode marker = new ObjectMapper().readTree(releaseMarker().toFile());
         assertThat(marker.get("rows").intValue()).isZero();
-        assertThat(marker.get("retry")).extracting(com.fasterxml.jackson.databind.JsonNode::longValue)
+        assertThat(marker.get("retry")).extracting(tools.jackson.databind.JsonNode::longValue)
                 .containsExactly(cutting);
         long releasedAt = marker.get("releasedAtMs").longValue();
         clips.updateStatus(clip, "ready", videoDir.resolve("clips").resolve(cutting + "-clip-1.mp4").toString(),
@@ -2398,9 +2398,9 @@ class CrashRecoveryRunnerTest {
 
     /** Root's floor read back from the file as plain JSON, the way the other app would; null if none. */
     private Long storedFloor(Path root) throws Exception {
-        com.fasterxml.jackson.databind.JsonNode file = new ObjectMapper().readTree(floorsFile().toFile());
+        tools.jackson.databind.JsonNode file = new ObjectMapper().readTree(floorsFile().toFile());
         assertThat(file.get("version").intValue()).isEqualTo(1);
-        com.fasterxml.jackson.databind.JsonNode floor = file.get("floors").get(OrphanAdoptionFloors.key(root));
+        tools.jackson.databind.JsonNode floor = file.get("floors").get(OrphanAdoptionFloors.key(root));
         return floor == null ? null : floor.longValue();
     }
 

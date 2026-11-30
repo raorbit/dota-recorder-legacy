@@ -2,10 +2,6 @@ package dev.dotarec.config;
 
 import com.fasterxml.jackson.annotation.JsonAnyGetter;
 import com.fasterxml.jackson.annotation.JsonAnySetter;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
@@ -24,6 +20,12 @@ import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Reads and writes user settings as {@code settings.json} in the data directory.
@@ -298,10 +300,13 @@ public class SettingsStore {
         // cap and no archive drives, which the sweeper then enforced. Settings' any-setter holds the
         // unknown keys and writes them back on save; the lenient mapper is the fallback should a
         // nested record meet one.
+        // Jackson 2 defaults (property order, enum and null-primitive handling) keep the file this
+        // writes identical to what earlier builds wrote and the Go remake reads.
         this.mapper =
-                new ObjectMapper()
+                JsonMapper.builderWithJackson2Defaults()
                         .enable(SerializationFeature.INDENT_OUTPUT)
-                        .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+                        .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                        .build();
         this.settings = load(paths);
     }
 
@@ -527,7 +532,8 @@ public class SettingsStore {
         }
         try {
             return mapper.readValue(path.toFile(), Settings.class);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
+            // Jackson 3 reports parse and read failures unchecked; a corrupt file is still "corrupt".
             return null;
         }
     }
@@ -567,7 +573,12 @@ public class SettingsStore {
      */
     private void writePrimaryAtomically(Settings updated) throws IOException {
         Path tmp = file.resolveSibling(FILE_NAME + TMP_SUFFIX);
-        mapper.writeValue(tmp.toFile(), updated);
+        try {
+            mapper.writeValue(tmp.toFile(), updated);
+        } catch (JacksonException e) {
+            // Jackson 3 throws unchecked; keep this method's IOException contract for its callers.
+            throw new IOException("Failed to serialize settings to " + tmp, e);
+        }
         try {
             Files.move(
                     tmp,

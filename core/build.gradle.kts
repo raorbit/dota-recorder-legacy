@@ -1,6 +1,6 @@
 plugins {
     java
-    id("org.springframework.boot") version "3.5.16"
+    id("org.springframework.boot") version "4.1.3"
     id("io.spring.dependency-management") version "1.1.7"
 }
 
@@ -58,9 +58,9 @@ dependencyManagement {
 
 dependencies {
     // Web + WebSocket bridge (REST/WebSocket on 127.0.0.1:3224) and the
-    // second Tomcat connector for GSI ingest on 127.0.0.1:3223. Jackson is
-    // pulled in transitively by starter-web.
-    implementation("org.springframework.boot:spring-boot-starter-web")
+    // second Tomcat connector for GSI ingest on 127.0.0.1:3223. Jackson (3.x,
+    // tools.jackson) is pulled in transitively by starter-webmvc.
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-websocket")
 
     // SQLite access via plain JDBC. JOOQ codegen is a documented TODO below
@@ -87,7 +87,7 @@ dependencies {
         exclude(group = "org.slf4j", module = "slf4j-simple")
     }
 
-    // Test stack: JUnit 5 + AssertJ (the `test` task already declares
+    // Test stack: JUnit Jupiter + AssertJ (the `test` task already declares
     // useJUnitPlatform()). Brings the JUnit Jupiter engine the runner needs.
     testImplementation("org.springframework.boot:spring-boot-starter-test")
 }

@@ -1,12 +1,12 @@
 package dev.dotarec.bridge;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.HashMap;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Serializes typed events to the {@code { "type", "payload" }} envelope and broadcasts them to all
@@ -64,7 +64,7 @@ public class EventPublisher {
         envelope.put("payload", payload);
         try {
             return mapper.writeValueAsString(envelope);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.warn("Failed to serialize event of type '{}'", type, e);
             return null;
         }

@@ -1,7 +1,5 @@
 package dev.dotarec.obs.setup;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
 import dev.dotarec.config.AppPaths;
 import dev.dotarec.config.SettingsStore;
 import java.io.IOException;
@@ -28,6 +26,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Auto-configures the bundled portable OBS so the user never touches it.
@@ -75,7 +77,7 @@ public class ObsConfigWriter implements EncoderFallback {
     /** The probed encoder {@link #fallBackToX264} replaced with x264, or null while auto runs it. */
     private volatile String autoEncoderFallbackFrom;
     private final ObjectMapper mapper =
-            new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
+            JsonMapper.builderWithJackson2Defaults().enable(SerializationFeature.INDENT_OUTPUT).build();
 
     /** Free bytes on the drive holding a folder, for this user. Seam for tests. */
     interface UsableSpace {
@@ -413,6 +415,11 @@ public class ObsConfigWriter implements EncoderFallback {
             mapper.writeValue(file.toFile(), cfg);
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to write obs-websocket config: " + file, e);
+        } catch (JacksonException e) {
+            // Jackson 3 wraps the write's IOException in an unchecked one; report it the same way.
+            throw new UncheckedIOException(
+                    "Failed to write obs-websocket config: " + file,
+                    new IOException(e.getMessage(), e));
         }
     }
 

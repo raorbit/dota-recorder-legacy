@@ -2,10 +2,10 @@ package dev.dotarec.gsi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Parses the REAL captured GSI frame ({@code resources/gsi/game_in_progress.json}, a Dota Hero Demo
