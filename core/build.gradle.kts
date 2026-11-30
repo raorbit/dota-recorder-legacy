@@ -65,7 +65,7 @@ dependencies {
 
     // SQLite access via plain JDBC. JOOQ codegen is a documented TODO below
     // and is intentionally NOT wired for the v0.1 foundation.
-    implementation("org.xerial:sqlite-jdbc:3.53.2.1")
+    implementation("org.xerial:sqlite-jdbc:3.54.1.0")
 
     // Connection pool for the SQLite DataSource. The GSI feed drives ~10Hz journal writes during a
     // recording; an unpooled SQLiteDataSource opens/closes a physical file handle (re-running the
