@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.dotarec.TestJson;
 import dev.dotarec.bridge.EventPublisher;
 import dev.dotarec.clip.ClipService;
 import dev.dotarec.config.SettingsStore;
@@ -66,7 +66,7 @@ class MatchFsmEncoderFallbackTest {
         fsm = new MatchFsm(obs, obs, new FakeThumbs(), new EventTagger(), new MatchRepository(ds),
                 new MarkerRepository(ds), new PauseRepository(ds), new RecordingSessionRepository(ds),
                 mock(EventPublisher.class), ds, mock(ClipService.class), settings,
-                new ObjectMapper(), new TimeSource(nanos::get, System::currentTimeMillis),
+                TestJson.mapper(), new TimeSource(nanos::get, System::currentTimeMillis),
                 reason -> {
                     asked.add("restart");
                     if (restarts) {

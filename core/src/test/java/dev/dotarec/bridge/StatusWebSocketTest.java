@@ -6,7 +6,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.dotarec.TestJson;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +37,7 @@ class StatusWebSocketTest {
     @Test
     void concurrentBroadcastNeverOvertakesThePrimingFrame() throws Exception {
         StatusService statusService = mock(StatusService.class);
-        StatusWebSocket socket = new StatusWebSocket(statusService, new ObjectMapper());
+        StatusWebSocket socket = new StatusWebSocket(statusService, TestJson.mapper());
 
         WebSocketSession session = mock(WebSocketSession.class);
         when(session.isOpen()).thenReturn(true);
@@ -109,7 +109,7 @@ class StatusWebSocketTest {
     void primingFrameIsSentAndSessionIsRegisteredForLaterBroadcasts() throws Exception {
         StatusService statusService = mock(StatusService.class);
         when(statusService.snapshot()).thenReturn(snapshot());
-        StatusWebSocket socket = new StatusWebSocket(statusService, new ObjectMapper());
+        StatusWebSocket socket = new StatusWebSocket(statusService, TestJson.mapper());
 
         WebSocketSession session = mock(WebSocketSession.class);
         when(session.isOpen()).thenReturn(true);
@@ -276,7 +276,7 @@ class StatusWebSocketTest {
     private static StatusWebSocket socket() {
         StatusService statusService = mock(StatusService.class);
         when(statusService.snapshot()).thenReturn(snapshot());
-        return new StatusWebSocket(statusService, new ObjectMapper());
+        return new StatusWebSocket(statusService, TestJson.mapper());
     }
 
     /** The library window's session: it takes kept frames. See {@link #recording}. */

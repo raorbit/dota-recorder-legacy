@@ -10,8 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.dotarec.TestJson;
 import dev.dotarec.bridge.SettingsController.SettingsPatch;
 import dev.dotarec.bridge.SettingsController.SettingsView;
 import dev.dotarec.config.AppPaths;
@@ -29,6 +28,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InOrder;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Unit tests for {@link SettingsController}. The OBS connection (host/port/password) is app-managed
@@ -38,7 +39,7 @@ import org.springframework.web.server.ResponseStatusException;
  */
 class SettingsControllerTest {
 
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = TestJson.mapper();
 
     private Path tmp;
     private SettingsStore store;
@@ -90,8 +91,7 @@ class SettingsControllerTest {
         assertThat(json.has("obsPort")).isFalse();
         assertThat(json.has("obsPasswordSet")).isFalse();
         // The user-facing fields are still present.
-        assertThat(json.fieldNames())
-                .toIterable()
+        assertThat(json.propertyNames())
                 .containsExactlyInAnyOrder(
                         "resolution",
                         "encoder",

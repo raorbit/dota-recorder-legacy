@@ -1,7 +1,5 @@
 package dev.dotarec.fsm;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.dotarec.config.AppPaths;
 import dev.dotarec.config.SettingsStore;
 import dev.dotarec.config.StorageRoots;
@@ -46,6 +44,8 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Startup reconciliation after a core/app crash, run once per boot while it holds the storage
@@ -393,7 +393,10 @@ public class CrashRecoveryRunner implements ApplicationRunner {
      * Parses a journaled marker payload — the shared {@link MarkerPayload} shape {@code MatchFsm}
      * serializes. Deserialized field-by-field (NOT {@code readValue}) on purpose: an absent {@code
      * gameClock} falls back to the journal event's own game clock rather than becoming null, and a
-     * missing {@code videoOffsetS} defaults to 0.0. Returns null on a blank or malformed payload.
+     * missing {@code videoOffsetS} defaults to 0.0. A field of the wrong type takes its default (0, or
+     * "" for text) rather than dropping the marker: Jackson 3's no-arg {@code asInt()}/{@code
+     * asString()} throw there, so the default-taking variants keep Jackson 2's leniency. Returns null
+     * on a blank or unparseable payload.
      */
     private MarkerPayload parseMarker(RecordingEventRow event) {
         String payload = event.payloadJson();
@@ -405,7 +408,7 @@ public class CrashRecoveryRunner implements ApplicationRunner {
             return new MarkerPayload(
                     text(node, "type"),
                     node.path("videoOffsetS").asDouble(0.0),
-                    node.hasNonNull("gameClock") ? node.get("gameClock").asInt() : event.gameClock(),
+                    node.hasNonNull("gameClock") ? node.get("gameClock").asInt(0) : event.gameClock(),
                     text(node, "label"),
                     text(node, "source"));
         } catch (Exception e) {
@@ -415,7 +418,7 @@ public class CrashRecoveryRunner implements ApplicationRunner {
     }
 
     private static String text(JsonNode node, String field) {
-        return node.hasNonNull(field) ? node.get(field).asText() : null;
+        return node.hasNonNull(field) ? node.get(field).asString("") : null;
     }
 
     private Long fileSizeOrNull(String path) {

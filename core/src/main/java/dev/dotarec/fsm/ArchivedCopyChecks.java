@@ -1,9 +1,5 @@
 package dev.dotarec.fsm;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -14,6 +10,11 @@ import java.util.HashMap;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * What {@link CrashRecoveryRunner} last found comparing an archived copy with the original it was made
@@ -40,7 +41,7 @@ final class ArchivedCopyChecks {
     /** How long a pair whose files haven't changed is left as it is before it is compared again. */
     static final long RECHECK_AFTER_MS = 7L * 24 * 60 * 60_000L;
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMapper.builderWithJackson2Defaults().build();
 
     /** One pair as both files were when compared: paths, sizes and modification times. */
     record Pair(String copy, long copySize, long copyModifiedMs,
@@ -138,20 +139,22 @@ final class ArchivedCopyChecks {
     private void load() {
         try {
             JsonNode root = MAPPER.readTree(Files.readAllBytes(file));
-            if (root == null || root.path("version").asInt() != VERSION || !root.path("pairs").isArray()) {
+            if (root == null || root.path("version").asInt(0) != VERSION || !root.path("pairs").isArray()) {
                 return;
             }
+            // Lenient accessors with defaults: Jackson 3's no-arg asString()/asInt() throw on a value of
+            // the wrong type, which would drop every remembered pair over one bad entry.
             for (JsonNode entry : root.get("pairs")) {
                 JsonNode verdict = entry.get("verdict");
-                if (verdict == null || !verdict.isTextual()) {
+                if (verdict == null || !verdict.isString()) {
                     continue;
                 }
                 read.put(
                         new Pair(
-                                entry.path("copy").asText(), entry.path("copySize").asLong(-1),
-                                entry.path("copyModifiedMs").asLong(-1), entry.path("original").asText(),
+                                entry.path("copy").asString(""), entry.path("copySize").asLong(-1),
+                                entry.path("copyModifiedMs").asLong(-1), entry.path("original").asString(""),
                                 entry.path("originalSize").asLong(-1), entry.path("originalModifiedMs").asLong(-1)),
-                        new Check(verdict.asText(), entry.path("atMs").asLong(Long.MAX_VALUE)));
+                        new Check(verdict.asString(), entry.path("atMs").asLong(Long.MAX_VALUE)));
             }
         } catch (NoSuchFileException e) {
             // nothing remembered yet

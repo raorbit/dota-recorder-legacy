@@ -2,10 +2,11 @@ package dev.dotarec.gsi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.dotarec.TestJson;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Parses the REAL captured GSI frame ({@code resources/gsi/game_in_progress.json}, a Dota Hero Demo
@@ -14,7 +15,7 @@ import org.junit.jupiter.api.Test;
  */
 class GsiPayloadTest {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = TestJson.mapper();
 
     private GsiFrame parseFixture() throws Exception {
         Path fixture = Path.of("src/test/resources/gsi/game_in_progress.json");

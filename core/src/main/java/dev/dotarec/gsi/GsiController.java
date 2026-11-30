@@ -1,6 +1,5 @@
 package dev.dotarec.gsi;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.dotarec.config.SettingsStore;
 import dev.dotarec.fsm.MatchFsm;
 import java.nio.charset.StandardCharsets;
@@ -11,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Receives Dota 2 Game State Integration POSTs on the GSI connector (127.0.0.1:3223).

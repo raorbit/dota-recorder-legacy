@@ -1,7 +1,5 @@
 package dev.dotarec.fsm;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.dotarec.bridge.EventPublisher;
 import dev.dotarec.clip.ClipService;
 import dev.dotarec.clip.RampageDetector;
@@ -41,6 +39,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Match state machine: interprets GSI frames and decides when to start/stop recording.
@@ -1484,7 +1484,7 @@ public class MatchFsm {
                             marker.gameClock(),
                             marker.label(),
                             marker.source()));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.warn("Could not serialize marker payload ({}): {}", marker.type(), e.toString());
             return null;
         }

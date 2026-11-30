@@ -1,7 +1,5 @@
 package dev.dotarec.bridge;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.net.URI;
 import java.util.ArrayDeque;
@@ -17,6 +15,8 @@ import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Pushes live recorder status and match events to subscribed UI clients.
@@ -83,7 +83,7 @@ public class StatusWebSocket extends TextWebSocketHandler {
                 String frame =
                         mapper.writeValueAsString(envelope("status", statusService.snapshot()));
                 sendTo(session, frame);
-            } catch (JsonProcessingException e) {
+            } catch (JacksonException e) {
                 // Serialization of our own snapshot should never fail; log and keep the session open.
                 log.warn("Failed to serialize initial status frame", e);
             }

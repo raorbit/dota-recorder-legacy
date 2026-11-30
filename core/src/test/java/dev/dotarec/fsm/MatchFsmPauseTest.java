@@ -7,7 +7,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.dotarec.TestJson;
 import dev.dotarec.bridge.EventPublisher;
 import dev.dotarec.clip.ClipService;
 import dev.dotarec.config.SettingsStore;
@@ -111,7 +111,7 @@ class MatchFsmPauseTest {
         when(settings.get()).thenReturn(new SettingsStore.Settings());
         fsm = new MatchFsm(
                 obs, obs, new FakeThumbs(), new EventTagger(), matches, markers, pauses, journal,
-                events, ds, clipService, settings, new ObjectMapper(), TimeSource.system(),
+                events, ds, clipService, settings, TestJson.mapper(), TimeSource.system(),
                 ObsRestarter.NONE);
     }
 
@@ -237,7 +237,7 @@ class MatchFsmPauseTest {
                 ds,
                 clipService,
                 settings,
-                new ObjectMapper(),
+                TestJson.mapper(),
                 TimeSource.system(), ObsRestarter.NONE);
 
         // Open a pause so finalize has a span to persist -- which then throws and triggers rollback.

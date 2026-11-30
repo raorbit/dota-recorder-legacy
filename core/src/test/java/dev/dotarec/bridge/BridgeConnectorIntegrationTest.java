@@ -2,6 +2,7 @@ package dev.dotarec.bridge;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.dotarec.gsi.GsiPayload;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -13,19 +14,21 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.boot.web.embedded.tomcat.TomcatWebServer;
-import org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext;
+import org.springframework.boot.tomcat.TomcatWebServer;
+import org.springframework.boot.web.server.servlet.context.ServletWebServerApplicationContext;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.util.TestSocketUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Boots the REAL embedded Tomcat with BOTH connectors -- the bridge (a random {@code server.port})
@@ -96,6 +99,35 @@ class BridgeConnectorIntegrationTest {
         assertThat(status(bridgePort, "GET", "/probe", TOKEN)).isEqualTo(200);
     }
 
+    @Test
+    void validationErrorsCarryTheirMessage() throws Exception {
+        // The settings UI shows a rejected save's reason inline, read from the error body's "message"
+        // (app/src/api/client.ts). That only works while application.yml switches include-message on;
+        // Spring Boot 4 moved the property (server.error -> spring.web.error) and dropped the old one,
+        // and without this the body silently carries no message at all.
+        HttpRequest request =
+                HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + bridgePort + "/reject"))
+                        .header(BridgeAuthFilter.TOKEN_HEADER, TOKEN)
+                        .GET()
+                        .build();
+        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.body()).contains("\"message\":\"" + ProbeController.REJECTION + "\"");
+    }
+
+    @Autowired private ObjectMapper mapper;
+
+    @Test
+    void theInjectedMapperKeepsJackson2Defaults() {
+        // GsiController, MatchFsm, the status socket and OpenDota parsing all use Boot's mapper. Jackson
+        // 3's own defaults would reject a null for a primitive (dropping a whole GSI frame instead of
+        // reading 0); application.yml's spring.jackson.use-jackson2-defaults keeps the old behaviour.
+        GsiPayload payload =
+                mapper.readValue("{\"map\":{\"game_time\":null,\"clock_time\":12}}", GsiPayload.class);
+        assertThat(payload.map.gameTime).isZero();
+        assertThat(payload.map.clockTime).isEqualTo(12);
+    }
+
     @Autowired private ServletWebServerApplicationContext context;
 
     @Test
@@ -138,7 +170,7 @@ class BridgeConnectorIntegrationTest {
     }
 
     @SpringBootConfiguration
-    @EnableAutoConfiguration(exclude = DataSourceAutoConfiguration.class)
+    @EnableAutoConfiguration
     @Import({
         GsiConnectorConfig.class,
         MvcAsyncConfig.class,
@@ -151,6 +183,8 @@ class BridgeConnectorIntegrationTest {
     /** Stand-in for the real controllers: a bridge endpoint ({@code /probe}) and GSI ingest. */
     @RestController
     static class ProbeController {
+        static final String REJECTION = "retention cap must be > 0 GB";
+
         @GetMapping("/probe")
         String probe() {
             return "ok";
@@ -159,6 +193,12 @@ class BridgeConnectorIntegrationTest {
         @PostMapping("/gsi")
         String gsi() {
             return "ok";
+        }
+
+        /** A validation rejection, shaped as the real settings controller raises one. */
+        @GetMapping("/reject")
+        String reject() {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, REJECTION);
         }
 
         /** Reports the thread a streaming body is written on (the MVC async executor). */

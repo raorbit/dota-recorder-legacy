@@ -8,6 +8,10 @@ import java.nio.file.attribute.FileTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /** {@link ArchivedCopyChecks}: what one boot found for a pair holds for the next ones, while it can. */
 class ArchivedCopyChecksTest {
@@ -79,6 +83,21 @@ class ArchivedCopyChecksTest {
 
         assertThat(boot.recent(copy, original)).isNull();
         assertThat(new ArchivedCopyChecks(null, NOW).recent(copy, original)).isNull();
+    }
+
+    @Test
+    void oneBadEntryDoesNotDropTheOtherPairs() throws Exception {
+        remember("WHOLE");
+        Path file = data.resolve(ArchivedCopyChecks.FILE_NAME);
+        ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults().build();
+        ObjectNode root = (ObjectNode) mapper.readTree(file.toFile());
+        ObjectNode bad = ((ArrayNode) root.get("pairs")).insertObject(0);
+        bad.putObject("copy").put("path", "elsewhere.mp4");
+        bad.putArray("original").add("elsewhere-original.mp4");
+        bad.put("verdict", "DIFFERENT");
+        Files.write(file, mapper.writeValueAsBytes(root));
+
+        assertThat(new ArchivedCopyChecks(data, NOW + 60_000L).recent(copy, original)).isEqualTo("WHOLE");
     }
 
     private void remember(String verdict) {

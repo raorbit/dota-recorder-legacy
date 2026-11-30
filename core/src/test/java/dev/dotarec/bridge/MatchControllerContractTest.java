@@ -2,8 +2,7 @@ package dev.dotarec.bridge;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.dotarec.TestJson;
 import dev.dotarec.config.AppPaths;
 import dev.dotarec.config.SettingsStore;
 import dev.dotarec.data.ClipRepository;
@@ -17,6 +16,8 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Locks the bridge JSON contract consumed by the renderer. The UI must receive the real
@@ -53,7 +54,7 @@ class MatchControllerContractTest {
         "recordStartedWallMs"
     };
 
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = TestJson.mapper();
 
     private MatchRepository repo;
     private MatchController controller;
@@ -100,7 +101,7 @@ class MatchControllerContractTest {
 
         JsonNode row = mapper.valueToTree(controller.matches(null, null, null, null, null).get(0));
 
-        assertThat(row.fieldNames()).toIterable().containsExactlyInAnyOrder(MATCH_FIELDS);
+        assertThat(row.propertyNames()).containsExactlyInAnyOrder(MATCH_FIELDS);
         assertThat(row.has("matchId")).isFalse();
         assertThat(row.has("category")).isFalse();
         assertThat(row.get("id").isIntegralNumber()).isTrue();
@@ -140,7 +141,7 @@ class MatchControllerContractTest {
 
         JsonNode row = mapper.valueToTree(controller.matches(null, null, null, null, null).get(0));
 
-        assertThat(row.fieldNames()).toIterable().containsExactlyInAnyOrder(MATCH_FIELDS);
+        assertThat(row.propertyNames()).containsExactlyInAnyOrder(MATCH_FIELDS);
         assertThat(row.get("playedAt").isNull()).isTrue();
     }
 }

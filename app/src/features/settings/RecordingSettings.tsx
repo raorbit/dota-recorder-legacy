@@ -158,7 +158,7 @@ export function RecordingSettings({ obs }: RecordingSettingsProps): React.JSX.El
     settings !== null && videoDir.trim() !== '' && videoDir.trim() !== settings.videoDir;
 
   const onBrowse = async (): Promise<void> => {
-    const picked = await window.dotarec?.selectFolder();
+    const picked = await window.dotarec?.selectFolder(videoDir.trim() || undefined);
     if (picked) {
       setVideoDir(picked);
       setSaveState('idle');
@@ -250,7 +250,9 @@ export function RecordingSettings({ obs }: RecordingSettingsProps): React.JSX.El
   };
 
   const onBrowseDrive = async (i: number): Promise<void> => {
-    const picked = await window.dotarec?.selectFolder();
+    const picked = await window.dotarec?.selectFolder(
+      storageLocations[i]?.path.trim() || undefined,
+    );
     if (picked) {
       const edited = storageLocations[i];
       setStorageLocations((prev) => prev.map((d, idx) => (idx === i ? { ...d, path: picked } : d)));
@@ -435,9 +437,7 @@ export function RecordingSettings({ obs }: RecordingSettingsProps): React.JSX.El
                 <span className="rec-label" id="rec-demo-label">
                   Record demo matches
                 </span>
-                <p className="rec-desc">
-                  Also record Hero Demo sessions, not just real matches.
-                </p>
+                <p className="rec-desc">Also record Hero Demo sessions, not just real matches.</p>
               </div>
               <div className="rec-control">
                 <button

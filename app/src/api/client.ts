@@ -292,7 +292,7 @@ async function getJson<T>(path: string): Promise<T> {
 }
 
 // Pulls the most human-readable message out of a non-ok response body. The core
-// runs with server.error.include-message=always, so a validation 400 carries a JSON
+// runs with spring.web.error.include-message=always, so a validation 400 carries a JSON
 // body with a "message" field (e.g. "cap must be > 0") — surface that verbatim
 // instead of the opaque "400 Bad Request" status text. Falls back to a plain-text
 // body, then to null when there's nothing useful (so the caller can use status text).

@@ -2,13 +2,13 @@ package dev.dotarec.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.dotarec.config.SettingsStore.AudioSource;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Guards the settings persistence + the {@code Settings.copy()} discipline: every field must survive
@@ -181,7 +181,7 @@ class SettingsStoreTest {
 
         JsonNode saved = new ObjectMapper().readTree(dir.resolve("settings.json").toFile());
         assertThat(saved.get("retentionCapGb").asInt()).isEqualTo(500);
-        assertThat(saved.get("readOnlyDirs").get(0).asText()).isEqualTo("E:\\Old");
+        assertThat(saved.get("readOnlyDirs").get(0).asString()).isEqualTo("E:\\Old");
         assertThat(saved.get("futureKnob").get("n").asInt()).isEqualTo(3);
         // And again after a restart reads the saved file back.
         new SettingsStore(paths(dir)).update(s -> s);
@@ -213,7 +213,7 @@ class SettingsStoreTest {
         assertThat(saved.has("clipPaddingSecond\u017F")).isFalse();
         assertThat(saved.get("retentionCapGb").asInt()).isEqualTo(400);
         assertThat(saved.get("clipPaddingSeconds").asInt()).isEqualTo(8);
-        assertThat(saved.get("readOnlyDirs").get(0).asText()).isEqualTo("E:\\Old");
+        assertThat(saved.get("readOnlyDirs").get(0).asString()).isEqualTo("E:\\Old");
     }
 
     @Test

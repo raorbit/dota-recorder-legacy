@@ -2,13 +2,14 @@ package dev.dotarec.enrich;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.dotarec.TestJson;
 import dev.dotarec.bridge.EventPublisher;
 import dev.dotarec.config.AppPaths;
 import dev.dotarec.config.SettingsStore;
 import dev.dotarec.data.MatchRepository;
 import dev.dotarec.data.MatchRepository.NewMatch;
 import dev.dotarec.data.MatchSummary;
+import dev.dotarec.data.TestDb;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -20,8 +21,7 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-
-import dev.dotarec.data.TestDb;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Exercises the enricher's state machine over a real SQLite repo with a fake {@link MatchSource}:
@@ -32,7 +32,7 @@ import dev.dotarec.data.TestDb;
  */
 class EnricherTest {
 
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = TestJson.mapper();
 
     private MatchRepository repo;
     private SettingsStore settings;

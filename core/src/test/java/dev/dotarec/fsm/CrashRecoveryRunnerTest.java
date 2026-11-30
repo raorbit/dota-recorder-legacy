@@ -2,7 +2,7 @@ package dev.dotarec.fsm;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.dotarec.TestJson;
 import dev.dotarec.config.AppPaths;
 import dev.dotarec.config.SettingsStore;
 import dev.dotarec.data.ClipRepository;
@@ -25,6 +25,7 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.ObjectMapper;
 
 class CrashRecoveryRunnerTest {
 
@@ -62,7 +63,7 @@ class CrashRecoveryRunnerTest {
 
     private CrashRecoveryRunner newRunner() {
         return new CrashRecoveryRunner(
-                journal, matches, clips, markers, pauses, ds, new ObjectMapper(), settings,
+                journal, matches, clips, markers, pauses, ds, TestJson.mapper(), settings,
                 maintenanceLock, paths);
     }
 
@@ -76,7 +77,7 @@ class CrashRecoveryRunnerTest {
                             throw new java.sql.SQLException("database is locked");
                         });
         return new CrashRecoveryRunner(
-                journal, matches, clips, markers, pauses, locked, new ObjectMapper(), settings,
+                journal, matches, clips, markers, pauses, locked, TestJson.mapper(), settings,
                 maintenanceLock, paths);
     }
 
@@ -151,6 +152,56 @@ class CrashRecoveryRunnerTest {
                         span -> {
                             assertThat(span.startWall()).isEqualTo(3_000L);
                             assertThat(span.endWall()).isEqualTo(4_500L);
+                        });
+    }
+
+    @Test
+    void markerWithWronglyTypedFieldsIsRecoveredWithDefaults() throws Exception {
+        // Jackson 2's asInt()/asText() turned a value of the wrong type into 0 / ""; the marker must
+        // still be recovered rather than skipped as malformed.
+        Path video = dir.resolve("typed.mp4");
+        Files.writeString(video, "recovered bytes");
+        journal.open(
+                new RecordingSessionRow(
+                        "session-typed",
+                        "surrogate-typed",
+                        "stopping",
+                        77L,
+                        "npc_dota_hero_puck",
+                        1_000L,
+                        1_000L,
+                        6_000L,
+                        "DOTA_GAMERULES_STATE_POST_GAME",
+                        0,
+                        0,
+                        0,
+                        video.toString(),
+                        null,
+                        900L,
+                        6_000L));
+        journal.appendEvent(
+                "session-typed",
+                new RecordingEvent(
+                        "marker",
+                        2_000L,
+                        120,
+                        """
+                        {"type":"kill","videoOffsetS":2.5,"gameClock":"soon","label":{"text":"Kill"},"source":["gsi"]}
+                        """,
+                        2_001L));
+
+        runner.run(null);
+
+        MatchSummary match = matches.findAll().get(0);
+        assertThat(markers.findByMatchId(match.id()))
+                .singleElement()
+                .satisfies(
+                        marker -> {
+                            assertThat(marker.type()).isEqualTo("kill");
+                            assertThat(marker.videoOffsetS()).isEqualTo(2.5);
+                            assertThat(marker.gameClock()).isZero();
+                            assertThat(marker.label()).isEmpty();
+                            assertThat(marker.source()).isEmpty();
                         });
     }
 
@@ -1593,7 +1644,7 @@ class CrashRecoveryRunnerTest {
         Path videos = chooseVideoDir("Videos");
         Path archive = chooseArchive("hdd");
         long floor = System.currentTimeMillis() - 60L * 60_000L;
-        String key = new ObjectMapper().writeValueAsString(OrphanAdoptionFloors.key(videos));
+        String key = TestJson.mapper().writeValueAsString(OrphanAdoptionFloors.key(videos));
         Files.writeString(
                 floorsFile(),
                 "{\n  \"version\": 1,\n  \"floors\": {\n    " + key + ": " + floor + "\n  }\n}");
@@ -1667,7 +1718,7 @@ class CrashRecoveryRunnerTest {
         journal.open(crashedSessionRow());
 
         new CrashRecoveryRunner(
-                        journal, matches, clips, markers, pauses, ds, new ObjectMapper(), settings,
+                        journal, matches, clips, markers, pauses, ds, TestJson.mapper(), settings,
                         maintenanceLock)
                 .run(null);
 
@@ -1871,7 +1922,7 @@ class CrashRecoveryRunnerTest {
         java.util.concurrent.atomic.AtomicBoolean ready = new java.util.concurrent.atomic.AtomicBoolean();
         CrashRecoveryRunner slowDrive =
                 new CrashRecoveryRunner(
-                        journal, matches, clips, markers, pauses, ds, new ObjectMapper(), settings,
+                        journal, matches, clips, markers, pauses, ds, TestJson.mapper(), settings,
                         maintenanceLock, paths) {
                     @Override
                     java.util.OptionalLong newestRecorderFileMs(Path root) {
@@ -1953,7 +2004,7 @@ class CrashRecoveryRunnerTest {
         assertThat(matches.findById(personalRow)).isEmpty();
         assertThat(personal).exists();
         assertThat(moved).exists();
-        com.fasterxml.jackson.databind.JsonNode marker = new ObjectMapper().readTree(releaseMarker().toFile());
+        tools.jackson.databind.JsonNode marker = new ObjectMapper().readTree(releaseMarker().toFile());
         assertThat(marker.get("version").intValue()).isEqualTo(1);
         assertThat(marker.get("rows").intValue()).isEqualTo(2);
         assertThat(marker.get("releasedAtMs").longValue()).isPositive();
@@ -2229,9 +2280,9 @@ class CrashRecoveryRunnerTest {
         newRunner().run(null);
 
         assertThat(matches.findById(cutting).orElseThrow().videoPath()).isEqualTo(file.toString());
-        com.fasterxml.jackson.databind.JsonNode marker = new ObjectMapper().readTree(releaseMarker().toFile());
+        tools.jackson.databind.JsonNode marker = new ObjectMapper().readTree(releaseMarker().toFile());
         assertThat(marker.get("rows").intValue()).isZero();
-        assertThat(marker.get("retry")).extracting(com.fasterxml.jackson.databind.JsonNode::longValue)
+        assertThat(marker.get("retry")).extracting(tools.jackson.databind.JsonNode::longValue)
                 .containsExactly(cutting);
         long releasedAt = marker.get("releasedAtMs").longValue();
         clips.updateStatus(clip, "ready", videoDir.resolve("clips").resolve(cutting + "-clip-1.mp4").toString(),
@@ -2398,9 +2449,9 @@ class CrashRecoveryRunnerTest {
 
     /** Root's floor read back from the file as plain JSON, the way the other app would; null if none. */
     private Long storedFloor(Path root) throws Exception {
-        com.fasterxml.jackson.databind.JsonNode file = new ObjectMapper().readTree(floorsFile().toFile());
+        tools.jackson.databind.JsonNode file = new ObjectMapper().readTree(floorsFile().toFile());
         assertThat(file.get("version").intValue()).isEqualTo(1);
-        com.fasterxml.jackson.databind.JsonNode floor = file.get("floors").get(OrphanAdoptionFloors.key(root));
+        tools.jackson.databind.JsonNode floor = file.get("floors").get(OrphanAdoptionFloors.key(root));
         return floor == null ? null : floor.longValue();
     }
 
