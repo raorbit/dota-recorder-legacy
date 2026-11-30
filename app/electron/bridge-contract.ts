@@ -9,13 +9,7 @@
 // renderer store, so the wire shape can never drift between producer and consumer.
 export interface UpdateState {
   readonly status:
-    | 'idle'
-    | 'checking'
-    | 'available'
-    | 'downloading'
-    | 'downloaded'
-    | 'not-available'
-    | 'error';
+    'idle' | 'checking' | 'available' | 'downloading' | 'downloaded' | 'not-available' | 'error';
   // The available/downloaded version (no leading "v"), when known.
   readonly version?: string;
   // 0..100 while status === 'downloading'.
@@ -41,7 +35,9 @@ export interface DotaRecBridge {
   readonly bridgeToken: string;
   // Opens the native folder picker (main process) and resolves the chosen path,
   // or null if the user cancelled. Used by the recording output-folder Browse button.
-  readonly selectFolder: () => Promise<string | null>;
+  // `currentPath` (the folder the field already holds) is where the picker opens; without it
+  // Electron 44+ opens in Downloads.
+  readonly selectFolder: (currentPath?: string) => Promise<string | null>;
   // App-level (OS) prefs the main process owns. Launch-at-login starts the app hidden
   // in the tray when you sign in to Windows. Both resolve the effective value the main
   // process applied (so the UI stays in sync with the OS).

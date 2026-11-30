@@ -31,7 +31,8 @@ const bridge: DotaRecBridge = {
   healthUrl: HEALTH_URL,
   wsUrl: WS_URL,
   bridgeToken,
-  selectFolder: () => ipcRenderer.invoke('dialog:selectFolder') as Promise<string | null>,
+  selectFolder: (currentPath?: string) =>
+    ipcRenderer.invoke('dialog:selectFolder', currentPath) as Promise<string | null>,
   getLaunchAtLogin: () => ipcRenderer.invoke('prefs:getLaunchAtLogin') as Promise<boolean>,
   setLaunchAtLogin: (value: boolean) =>
     ipcRenderer.invoke('prefs:setLaunchAtLogin', value) as Promise<boolean>,

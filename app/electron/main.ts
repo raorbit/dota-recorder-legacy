@@ -311,15 +311,24 @@ function registerWindowIpc(): void {
   // because the renderer is sandboxed and can't open dialogs itself; parented to the window so it's
   // modal (which also means the window can't be closed from its own title bar while it is open).
   ipcMain.removeHandler('dialog:selectFolder');
-  ipcMain.handle('dialog:selectFolder', async (event): Promise<string | null> => {
-    const win = windowOf(event);
-    if (!win) return null;
-    const result = await dialog.showOpenDialog(win, {
-      title: 'Choose recording folder',
-      properties: ['openDirectory', 'createDirectory'],
-    });
-    return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0];
-  });
+  // Electron 44+ opens a dialog with no defaultPath in the user's Downloads folder (the OS no longer
+  // restores the last-used directory), so start the picker at the folder the field already holds.
+  // The renderer-supplied hint goes through the same absolute/no-traversal guard as revealPath and
+  // is dropped when it fails it; a hint that no longer exists just falls back to the OS default.
+  ipcMain.handle(
+    'dialog:selectFolder',
+    async (event, currentPath: unknown): Promise<string | null> => {
+      const win = windowOf(event);
+      if (!win) return null;
+      const defaultPath = revealablePath(currentPath);
+      const result = await dialog.showOpenDialog(win, {
+        title: 'Choose recording folder',
+        ...(defaultPath ? { defaultPath } : {}),
+        properties: ['openDirectory', 'createDirectory'],
+      });
+      return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0];
+    },
+  );
 }
 
 /** Renderer-driven get/set for the app-level prefs (currently launch-at-login). */
@@ -734,7 +743,9 @@ function showToast(kind: BackgroundNotificationKind, title: string, body: string
     liveToasts.set(kind, toast);
     toast.show();
   } catch (err) {
-    logLine(`[notify] could not show a notification: ${err instanceof Error ? err.message : String(err)}`);
+    logLine(
+      `[notify] could not show a notification: ${err instanceof Error ? err.message : String(err)}`,
+    );
   }
 }
 

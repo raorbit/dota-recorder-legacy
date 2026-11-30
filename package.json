@@ -27,8 +27,8 @@
   "devDependencies": {
     "concurrently": "^9.2.5",
     "cross-env": "^7.0.3",
-    "electron": "^42.11.18",
-    "electron-builder": "^26.15.3",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "eslint": "^9.39.4",
     "eslint-config-prettier": "^9.1.2",
     "eslint-plugin-react-hooks": "^5.2.0",
