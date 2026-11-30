@@ -9,6 +9,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import dev.dotarec.TestJson;
 import dev.dotarec.config.SettingsStore;
 import dev.dotarec.fsm.MatchFsm;
 import java.nio.file.Files;
@@ -20,7 +21,6 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import tools.jackson.databind.ObjectMapper;
 
 /**
  * Drives the real {@link GsiController} via standalone MockMvc (no full Spring context). Proves the
@@ -54,7 +54,7 @@ class GsiControllerTest {
                         })
                 .when(settings)
                 .update(org.mockito.ArgumentMatchers.any());
-        GsiController controller = new GsiController(heartbeat, fsm, new ObjectMapper(), settings);
+        GsiController controller = new GsiController(heartbeat, fsm, TestJson.mapper(), settings);
         mvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 

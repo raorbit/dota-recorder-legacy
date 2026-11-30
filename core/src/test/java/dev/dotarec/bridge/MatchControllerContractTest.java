@@ -2,6 +2,7 @@ package dev.dotarec.bridge;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.dotarec.TestJson;
 import dev.dotarec.config.AppPaths;
 import dev.dotarec.config.SettingsStore;
 import dev.dotarec.data.ClipRepository;
@@ -53,7 +54,7 @@ class MatchControllerContractTest {
         "recordStartedWallMs"
     };
 
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = TestJson.mapper();
 
     private MatchRepository repo;
     private MatchController controller;

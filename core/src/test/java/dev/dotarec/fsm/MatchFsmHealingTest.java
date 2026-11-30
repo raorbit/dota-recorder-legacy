@@ -9,6 +9,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import dev.dotarec.TestJson;
 import dev.dotarec.bridge.EventPublisher;
 import dev.dotarec.clip.ClipService;
 import dev.dotarec.config.SettingsStore;
@@ -35,7 +36,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.LoggerFactory;
-import tools.jackson.databind.ObjectMapper;
 
 /**
  * Self-healing: an OBS that lost its graphics device (a GPU driver update while it runs) still
@@ -88,7 +88,7 @@ class MatchFsmHealingTest {
         fsm = new MatchFsm(obs, obs, new FakeThumbs(), new EventTagger(), matches,
                 new MarkerRepository(ds), new PauseRepository(ds), journal,
                 mock(EventPublisher.class), ds, mock(ClipService.class), settings,
-                new ObjectMapper(), new TimeSource(nanos::get, System::currentTimeMillis),
+                TestJson.mapper(), new TimeSource(nanos::get, System::currentTimeMillis),
                 restarter);
     }
 

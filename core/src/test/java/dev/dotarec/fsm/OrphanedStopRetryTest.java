@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.dotarec.TestJson;
 import dev.dotarec.bridge.EventPublisher;
 import dev.dotarec.clip.ClipService;
 import dev.dotarec.config.SettingsStore;
@@ -27,7 +28,6 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tools.jackson.databind.ObjectMapper;
 
 /**
  * Covers the retained-ownership path for a stop-failed output: finalize gives up on a double
@@ -114,7 +114,7 @@ class OrphanedStopRetryTest {
         SettingsStore settings = mock(SettingsStore.class);
         when(settings.get()).thenReturn(new SettingsStore.Settings());
         fsm = new MatchFsm(obs, obs, new FakeThumbs(), new EventTagger(), matches, markers, pauses,
-                journal, events, ds, clipService, settings, new ObjectMapper(),
+                journal, events, ds, clipService, settings, TestJson.mapper(),
                 new TimeSource(nano::get, System::currentTimeMillis), ObsRestarter.NONE);
     }
 

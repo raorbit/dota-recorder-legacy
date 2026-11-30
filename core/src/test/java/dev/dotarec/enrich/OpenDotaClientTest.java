@@ -2,6 +2,7 @@ package dev.dotarec.enrich;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.dotarec.TestJson;
 import dev.dotarec.config.AppPaths;
 import dev.dotarec.config.SettingsStore;
 import java.io.IOException;
@@ -27,7 +28,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 class OpenDotaClientTest {
 
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = TestJson.mapper();
     private SettingsStore settings;
 
     @BeforeEach

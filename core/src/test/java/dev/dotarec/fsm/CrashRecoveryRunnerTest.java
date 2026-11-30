@@ -2,6 +2,7 @@ package dev.dotarec.fsm;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.dotarec.TestJson;
 import dev.dotarec.config.AppPaths;
 import dev.dotarec.config.SettingsStore;
 import dev.dotarec.data.ClipRepository;
@@ -62,7 +63,7 @@ class CrashRecoveryRunnerTest {
 
     private CrashRecoveryRunner newRunner() {
         return new CrashRecoveryRunner(
-                journal, matches, clips, markers, pauses, ds, new ObjectMapper(), settings,
+                journal, matches, clips, markers, pauses, ds, TestJson.mapper(), settings,
                 maintenanceLock, paths);
     }
 
@@ -76,7 +77,7 @@ class CrashRecoveryRunnerTest {
                             throw new java.sql.SQLException("database is locked");
                         });
         return new CrashRecoveryRunner(
-                journal, matches, clips, markers, pauses, locked, new ObjectMapper(), settings,
+                journal, matches, clips, markers, pauses, locked, TestJson.mapper(), settings,
                 maintenanceLock, paths);
     }
 
@@ -1643,7 +1644,7 @@ class CrashRecoveryRunnerTest {
         Path videos = chooseVideoDir("Videos");
         Path archive = chooseArchive("hdd");
         long floor = System.currentTimeMillis() - 60L * 60_000L;
-        String key = new ObjectMapper().writeValueAsString(OrphanAdoptionFloors.key(videos));
+        String key = TestJson.mapper().writeValueAsString(OrphanAdoptionFloors.key(videos));
         Files.writeString(
                 floorsFile(),
                 "{\n  \"version\": 1,\n  \"floors\": {\n    " + key + ": " + floor + "\n  }\n}");
@@ -1717,7 +1718,7 @@ class CrashRecoveryRunnerTest {
         journal.open(crashedSessionRow());
 
         new CrashRecoveryRunner(
-                        journal, matches, clips, markers, pauses, ds, new ObjectMapper(), settings,
+                        journal, matches, clips, markers, pauses, ds, TestJson.mapper(), settings,
                         maintenanceLock)
                 .run(null);
 
@@ -1921,7 +1922,7 @@ class CrashRecoveryRunnerTest {
         java.util.concurrent.atomic.AtomicBoolean ready = new java.util.concurrent.atomic.AtomicBoolean();
         CrashRecoveryRunner slowDrive =
                 new CrashRecoveryRunner(
-                        journal, matches, clips, markers, pauses, ds, new ObjectMapper(), settings,
+                        journal, matches, clips, markers, pauses, ds, TestJson.mapper(), settings,
                         maintenanceLock, paths) {
                     @Override
                     java.util.OptionalLong newestRecorderFileMs(Path root) {

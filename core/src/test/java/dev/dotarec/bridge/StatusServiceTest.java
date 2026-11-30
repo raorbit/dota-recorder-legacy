@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import dev.dotarec.TestJson;
 import dev.dotarec.fsm.MatchFsm;
 import dev.dotarec.fsm.MatchState;
 import dev.dotarec.gsi.GsiHeartbeat;
@@ -16,7 +17,6 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.ObjectMapper;
 
 /**
  * The {@code storage} component of the status snapshot: it mirrors {@link LowDiskState} so the
@@ -65,11 +65,11 @@ class StatusServiceTest {
 
     @Test
     void storageSerializesWithAnExplicitNullWhileHealthy() throws Exception {
-        String json = new ObjectMapper().writeValueAsString(service.snapshot());
+        String json = TestJson.mapper().writeValueAsString(service.snapshot());
         assertThat(json).contains("\"storage\":{\"lowDisk\":null}");
 
         lowDiskState.set(new LowDiskState.LowDisk(42L, 5L << 30, "Low disk space", 7L));
-        json = new ObjectMapper().writeValueAsString(service.snapshot());
+        json = TestJson.mapper().writeValueAsString(service.snapshot());
         assertThat(json)
                 .contains("\"freeBytes\":42")
                 .contains("\"thresholdBytes\":" + (5L << 30))
@@ -90,12 +90,12 @@ class StatusServiceTest {
 
             assertThat(service.snapshot().deletes())
                     .isEqualTo(new StatusSnapshot.DeleteStatus(List.of(9L, 7L), List.of(7L)));
-            assertThat(new ObjectMapper().writeValueAsString(service.snapshot()))
+            assertThat(TestJson.mapper().writeValueAsString(service.snapshot()))
                     .contains("\"deletes\":{\"matchIds\":[9,7],\"clipIds\":[7]}");
             pass.release();
             awaitDeletes(service, noDeletes());
         }
-        assertThat(new ObjectMapper().writeValueAsString(service.snapshot()))
+        assertThat(TestJson.mapper().writeValueAsString(service.snapshot()))
                 .contains("\"deletes\":{\"matchIds\":[],\"clipIds\":[]}");
     }
 
@@ -121,13 +121,13 @@ class StatusServiceTest {
     @Test
     void keptCountsTheFramesNoWindowHasTakenYet() throws Exception {
         assertThat(service.snapshot().kept()).isEqualTo(new StatusSnapshot.KeptStatus(0));
-        assertThat(new ObjectMapper().writeValueAsString(service.snapshot()))
+        assertThat(TestJson.mapper().writeValueAsString(service.snapshot()))
                 .contains("\"kept\":{\"frames\":0}");
 
         // A queued delete failed while the window was closed to the tray, and another after it.
         when(socket.keptFrames()).thenReturn(2);
         assertThat(service.snapshot().kept()).isEqualTo(new StatusSnapshot.KeptStatus(2));
-        assertThat(new ObjectMapper().writeValueAsString(service.snapshot()))
+        assertThat(TestJson.mapper().writeValueAsString(service.snapshot()))
                 .contains("\"kept\":{\"frames\":2}");
     }
 

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.assertj.core.data.Offset.offset;
 
+import dev.dotarec.TestJson;
 import dev.dotarec.bridge.EventPublisher;
 import dev.dotarec.clip.ClipService;
 import dev.dotarec.config.SettingsStore;
@@ -40,7 +41,6 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tools.jackson.databind.ObjectMapper;
 
 /**
  * Drives the FSM through start / tag / finalize against a fake OBS + fake thumbnail capturer and a
@@ -229,7 +229,7 @@ class MatchFsmTest {
         // record-confirmed offset base from this clock and synthetic frames carry .mono() stamps
         // relative to ANCHOR_NANOS (the wall path is exercised separately via FakeObs.confirmedAt).
         fsm = new MatchFsm(obs, obs, thumbs, new EventTagger(), matches, markers, pauses, journal, events,
-                ds, clipService, settings, new ObjectMapper(),
+                ds, clipService, settings, TestJson.mapper(),
                 new TimeSource(() -> ANCHOR_NANOS, System::currentTimeMillis), ObsRestarter.NONE);
     }
 
@@ -870,7 +870,7 @@ class MatchFsmTest {
         java.util.function.LongSupplier steppingNano =
                 () -> nanoReads.getAndIncrement() == 0 ? ANCHOR_NANOS : ANCHOR_NANOS + 8_000_000_000L;
         MatchFsm localFsm = new MatchFsm(obs, obs, thumbs, new EventTagger(), matches, markers, pauses,
-                journal, events, ds, clipService, settings, new ObjectMapper(),
+                journal, events, ds, clipService, settings, TestJson.mapper(),
                 new TimeSource(steppingNano, System::currentTimeMillis), ObsRestarter.NONE);
 
         localFsm.onFrame(frame().wall(confirmedMs - 20_000L)
@@ -929,7 +929,7 @@ class MatchFsmTest {
         java.util.function.LongSupplier backwardWallClock = () -> backwardWall;
 
         MatchFsm monoFsm = new MatchFsm(obs, obs, thumbs, new EventTagger(), matches, markers, pauses,
-                journal, events, ds, clipService, settings, new ObjectMapper(),
+                journal, events, ds, clipService, settings, TestJson.mapper(),
                 new TimeSource(steppingNano, backwardWallClock), ObsRestarter.NONE);
 
         // Start (consumes the anchor nano read).
@@ -971,7 +971,7 @@ class MatchFsmTest {
         java.util.function.LongSupplier steppingNano =
                 () -> nanoReads.getAndIncrement() == 0 ? anchorNanos : finalizeNanos;
         MatchFsm partialFsm = new MatchFsm(obs, obs, thumbs, new EventTagger(), matches, markers, pauses,
-                journal, events, ds, clipService, settings, new ObjectMapper(),
+                journal, events, ds, clipService, settings, TestJson.mapper(),
                 new TimeSource(steppingNano, System::currentTimeMillis), ObsRestarter.NONE);
 
         partialFsm.onFrame(frame().mono(anchorNanos)
@@ -1014,7 +1014,7 @@ class MatchFsmTest {
     void thumbnailFailure_doesNotLoseTheRecording() {
         ThumbnailCapturer failing = id -> { throw new ObsException("no scene"); };
         fsm = new MatchFsm(obs, obs, failing, new EventTagger(), matches, markers, pauses, journal, events,
-                ds, clipService, settings, new ObjectMapper(), TimeSource.system(),
+                ds, clipService, settings, TestJson.mapper(), TimeSource.system(),
                 ObsRestarter.NONE);
 
         fsm.onFrame(frame().state("DOTA_GAMERULES_STATE_GAME_IN_PROGRESS").activity("playing").build());
@@ -1071,7 +1071,7 @@ class MatchFsmTest {
         when(throwing.insert(any(java.sql.Connection.class), any(MatchRepository.NewMatch.class)))
                 .thenThrow(new IllegalStateException("disk full"));
         fsm = new MatchFsm(obs, obs, thumbs, new EventTagger(), throwing, markers, pauses, journal, events,
-                ds, clipService, settings, new ObjectMapper(), TimeSource.system(),
+                ds, clipService, settings, TestJson.mapper(), TimeSource.system(),
                 ObsRestarter.NONE);
 
         fsm.onFrame(frame().state("DOTA_GAMERULES_STATE_GAME_IN_PROGRESS").activity("playing").build());
@@ -1094,7 +1094,7 @@ class MatchFsmTest {
         when(throwing.insert(any(java.sql.Connection.class), any(MatchRepository.NewMatch.class)))
                 .thenThrow(new IllegalStateException("disk full"));
         fsm = new MatchFsm(obs, obs, thumbs, new EventTagger(), throwing, markers, pauses, journal, events,
-                ds, clipService, settings, new ObjectMapper(), TimeSource.system(),
+                ds, clipService, settings, TestJson.mapper(), TimeSource.system(),
                 ObsRestarter.NONE);
 
         fsm.onFrame(frame().state("DOTA_GAMERULES_STATE_GAME_IN_PROGRESS").activity("playing").build());
@@ -1243,7 +1243,7 @@ class MatchFsmTest {
                     }
                 };
         MatchFsm labelFsm = new MatchFsm(obs, obs, thumbs, labelTagger, matches, markers, pauses, journal,
-                events, ds, clipService, settings, new ObjectMapper(),
+                events, ds, clipService, settings, TestJson.mapper(),
                 new TimeSource(() -> ANCHOR_NANOS, System::currentTimeMillis), ObsRestarter.NONE);
 
         // Start, then a second GAME_IN_PROGRESS tick so the tagger's prev->curr diff runs and journals
@@ -1264,7 +1264,7 @@ class MatchFsmTest {
                         markers,
                         pauses,
                         ds,
-                        new ObjectMapper(),
+                        TestJson.mapper(),
                         settings,
                         new dev.dotarec.retention.StorageMaintenanceLock());
         runner.run(null);

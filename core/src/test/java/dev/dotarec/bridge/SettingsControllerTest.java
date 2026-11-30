@@ -10,6 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import dev.dotarec.TestJson;
 import dev.dotarec.bridge.SettingsController.SettingsPatch;
 import dev.dotarec.bridge.SettingsController.SettingsView;
 import dev.dotarec.config.AppPaths;
@@ -38,7 +39,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 class SettingsControllerTest {
 
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = TestJson.mapper();
 
     private Path tmp;
     private SettingsStore store;

@@ -2,6 +2,7 @@ package dev.dotarec.gsi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.dotarec.TestJson;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -14,7 +15,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 class GsiPayloadTest {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = TestJson.mapper();
 
     private GsiFrame parseFixture() throws Exception {
         Path fixture = Path.of("src/test/resources/gsi/game_in_progress.json");
