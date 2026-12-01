@@ -1,6 +1,16 @@
-# dota-recorder
+# dota-recorder 0.1.x (Electron + Java)
 
-[![Latest release](https://img.shields.io/github/v/release/raorbit/dota-recorder)](https://github.com/raorbit/dota-recorder/releases)
+> **This is the old version, kept for reference.** From 0.2.0 on, Dota 2 Recorder is one Go
+> process and lives at [raorbit/dota-recorder](https://github.com/raorbit/dota-recorder). An
+> installed 0.1.10 or later with auto-update on takes that version as an ordinary update and
+> keeps its library, settings and recordings where they are. This repository holds the 0.1.x
+> code and its releases, 0.1.23 being the last, and takes no further changes.
+>
+> To go back to 0.1.x, install it from the releases here and turn **Auto-update** off in its
+> Settings before leaving it alone: it still looks for updates under the old name, finds the
+> new app there and installs it again.
+
+[![Latest release](https://img.shields.io/github/v/release/raorbit/dota-recorder-legacy)](https://github.com/raorbit/dota-recorder-legacy/releases)
 
 A local-only Windows desktop app that auto-records every Dota 2 match, tags your own
 deaths and kills on a timeline, and lets you click a marker to jump straight to that
@@ -124,7 +134,7 @@ app itself plus the Steam CDN, so even a bug can't exfiltrate to an arbitrary ho
 ## Install
 
 1. Download the latest `Dota-2-Recorder-Setup-*.exe` from the
-   [Releases](https://github.com/raorbit/dota-recorder/releases) page and run it. The
+   [Releases](https://github.com/raorbit/dota-recorder-legacy/releases) page and run it. The
    installer bundles everything it needs — OBS, ffmpeg, and a trimmed JRE — so there's
    no separate setup.
 
